@@ -346,15 +346,16 @@ class ConnectionManager
      */
     protected function buildMqtt5WillOptionsFromLegacyConfig(array $config): ?WillOptions
     {
-        $topic = Arr::get($config, 'topic');
+        $topic   = Arr::get($config, 'topic');
+        $message = Arr::get($config, 'message');
 
-        if ($topic === null || $topic === '') {
+        if ($topic === null || $topic === '' || $message === null) {
             return null;
         }
 
         return new WillOptions(
             topic: (string) $topic,
-            payload: (string) Arr::get($config, 'message', ''),
+            payload: (string) $message,
             qualityOfService: (int) Arr::get($config, 'quality_of_service', QualityOfService::AT_MOST_ONCE),
             retain: (bool) Arr::get($config, 'retain', false),
         );
