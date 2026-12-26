@@ -14,6 +14,8 @@
 It is a Laravel wrapper for the [`php-mqtt/client`](https://github.com/php-mqtt/client) package and
 allows you to connect to an MQTT broker where you can publish messages and subscribe to topics.
 
+This development branch supports `php-mqtt/client` 3.x (currently required as `dev-master` until 3.0.0 is released) and requires PHP 8.3 or higher.
+
 ## Installation
 
 The package is available on [packagist.org](https://packagist.org/packages/php-mqtt/laravel-client) and can be installed using composer:
@@ -79,7 +81,8 @@ Using `MQTT::publish($topic, $message)` will implicitly call `MQTT::connection()
 If you want to close the connection manually because your script does not need the connection anymore,
 you can call `MQTT:disconnect()` (optionally with the connection name as a parameter).
 Please also note that using `MQTT::publish($topic, $message)` will always use QoS level 0.
-If you need a different QoS level, you will need to use the `MqttClient` directly which is explained below.
+If you need a different QoS level, you will need to use the client instance directly which is explained below.
+The returned instance is an `Mqtt3Client` or `Mqtt5Client` depending on the configured protocol; both implement `\PhpMqtt\Client\Contracts\MqttClient`.
 
 ### Publish (QoS level 1 & 2)
 
@@ -128,15 +131,62 @@ use PhpMqtt\Client\Facades\MQTT;
 /** @var \PhpMqtt\Client\Contracts\MqttClient $mqtt */
 $mqtt = MQTT::connection();
 $mqtt->subscribe('some/topic', function (string $topic, string $message) {
-    echo sprintf('Received QoS level 1 message on topic [%s]: %s', $topic, $message);
+    echo sprintf('Received message on topic [%s]: %s', $topic, $message);
 }, 1);
 $mqtt->loop(true);
 ```
 
+### MQTT 5.0
+
+Each connection chooses its protocol with the `protocol` configuration option: `'3.1'`, `'3.1.1'` or `'5.0'`.
+If you published the configuration in a previous version, replace the old `MqttClient::MQTT_*` constant with one of these strings.
+For `'5.0'`, the wrapper creates an `Mqtt5Client`. It still implements `\PhpMqtt\Client\Contracts\MqttClient`,
+so `MQTT::connection()`, `MQTT::publish()` and `MQTT::disconnect()` work the same way.
+
+MQTT 5 connection options are configured under `connection_settings.mqtt5`:
+```php
+'connections' => [
+    'mqtt5' => [
+        'host' => 'mqtt.example.com',
+        'port' => 1883,
+        'protocol' => '5.0',
+        'connection_settings' => [
+            'mqtt5' => [
+                'clean_start' => false,
+                'session_expiry_interval' => 3600,
+                'user_properties' => ['app' => 'laravel'],
+                // Optional MQTT 5 will with its additional properties:
+                'will' => [
+                    'topic' => 'clients/laravel/status',
+                    'payload' => 'offline',
+                    'quality_of_service' => 1,
+                    'retain' => true,
+                    'will_delay_interval' => 30,
+                ],
+            ],
+        ],
+    ],
+],
+```
+The shared `last_will` configuration works for MQTT 5 too when no explicit `mqtt5.will` is configured.
+MQTT 5-specific APIs are available on the returned `Mqtt5Client` instance:
+```php
+use PhpMqtt\Client\Facades\MQTT;
+use PhpMqtt\Client\Mqtt5Client;
+use PhpMqtt\Client\PublishOptions;
+
+/** @var Mqtt5Client $mqtt */
+$mqtt = MQTT::connection('mqtt5');
+$mqtt->publishWithOptions('sensors/temperature', '21.5', 1, false, new PublishOptions(contentType: 'text/plain'));
+$mqtt->loop(true, true);
+```
+See the `php-mqtt/client` documentation for the full MQTT 5 API, including `subscribeWithOptions()`,
+`publishWithOptions()`, acknowledgement handles, `MessageContext` and enhanced authentication.
+
 ## Features
 
 This library allows you to use all the features provided by [`php-mqtt/client`](https://github.com/php-mqtt/client).
-Simply retrieve an instance of `\PhpMqtt\Client\Contracts\MqttClient` with `MQTT::connection(string $name = null)` and use it directly.
+Retrieve an instance of `\PhpMqtt\Client\Contracts\MqttClient` with `MQTT::connection(string $name = null)` and use it directly; depending on the configured protocol it is a `Mqtt3Client` or `Mqtt5Client`.
 
 For an extensive collection of examples which explain how to use the MQTT client (directly),
 you can visit the [`php-mqtt/client-examples` repository](https://github.com/php-mqtt/client-examples).
