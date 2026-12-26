@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use PhpMqtt\Client\MqttClient;
 use PhpMqtt\Client\Repositories\MemoryRepository;
 
 return [
@@ -39,7 +38,8 @@ return [
             'port' => env('MQTT_PORT', 1883),
 
             // The MQTT protocol version used for the connection.
-            'protocol' => MqttClient::MQTT_3_1,
+            // Supported values are '3.1', '3.1.1' (MQTT 3) and '5.0' (MQTT 5).
+            'protocol' => env('MQTT_PROTOCOL', '3.1'),
 
             // A specific client id to be used for the connection. If omitted,
             // a random client id will be generated for each new connection.
@@ -112,6 +112,35 @@ return [
                     'enabled' => env('MQTT_AUTO_RECONNECT_ENABLED', false),
                     'max_reconnect_attempts' => env('MQTT_AUTO_RECONNECT_MAX_RECONNECT_ATTEMPTS', 3),
                     'delay_between_reconnect_attempts' => env('MQTT_AUTO_RECONNECT_DELAY_BETWEEN_RECONNECT_ATTEMPTS', 0),
+                ],
+
+                // MQTT 5 specific options. These settings are only used when 'protocol' is set to '5.0'.
+                'mqtt5' => [
+                    // Whether to request a clean start when connecting. MQTT 5 Clean Start is
+                    // independent of the session expiry interval; if omitted it falls back to use_clean_session.
+                    'clean_start' => env('MQTT5_CLEAN_START', env('MQTT_CLEAN_SESSION', true)),
+                    'session_expiry_interval' => env('MQTT5_SESSION_EXPIRY_INTERVAL', 0),
+                    'receive_maximum' => env('MQTT5_RECEIVE_MAXIMUM', 65535),
+                    'maximum_packet_size' => env('MQTT5_MAXIMUM_PACKET_SIZE', 268435455),
+                    'topic_alias_maximum' => env('MQTT5_TOPIC_ALIAS_MAXIMUM', 0),
+                    'request_response_information' => env('MQTT5_REQUEST_RESPONSE_INFORMATION', false),
+                    'request_problem_information' => env('MQTT5_REQUEST_PROBLEM_INFORMATION', true),
+
+                    // User properties sent in CONNECT. Both a name-to-value map and a list of
+                    // ['name' => ..., 'value' => ...] entries are supported (the latter allows duplicate names).
+                    'user_properties' => [],
+
+                    // Optional enhanced authentication settings. The handler must be a callable
+                    // receiving an AuthenticationChallenge and returning binary authentication data or null.
+                    'authentication_method' => env('MQTT5_AUTHENTICATION_METHOD'),
+                    'authentication_data' => env('MQTT5_AUTHENTICATION_DATA'),
+                    'authentication_handler' => null,
+
+                    // Optional MQTT 5 specific will options. When omitted, the shared 'last_will'
+                    // section above is used. If set, it accepts: topic, payload, quality_of_service,
+                    // retain, will_delay_interval, payload_format_indicator, message_expiry_interval,
+                    // content_type, response_topic, correlation_data and user_properties.
+                    'will' => null,
                 ],
 
             ],
