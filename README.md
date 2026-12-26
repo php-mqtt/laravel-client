@@ -14,7 +14,7 @@
 It is a Laravel wrapper for the [`php-mqtt/client`](https://github.com/php-mqtt/client) package and
 allows you to connect to an MQTT broker where you can publish messages and subscribe to topics.
 
-This development branch supports `php-mqtt/client` 3.x (currently required as `dev-master` until 3.0.0 is released) and requires PHP 8.3 or higher.
+This branch supports `php-mqtt/client` 3.x (`^3.0`) and requires PHP 8.3 or higher.
 
 ## Installation
 
